@@ -21,13 +21,15 @@ env:
   APP_NAME: Leonera Chat
   SCHEME: LeoneraChat
   APP_BUNDLE_ID: com.leonardoramirezr.leonerachat
+  # Pinned, and with it the iOS SDK: otherwise both change whenever the runner's image does.
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
   HOMEBREW_NO_AUTO_UPDATE: '1'
   HOMEBREW_NO_INSTALL_CLEANUP: '1'
 
 jobs:
   build:
     name: Build, sign and publish
-    runs-on: macos-15
+    runs-on: macos-26-intel
     timeout-minutes: 60
     steps:
       - name: Check out
@@ -92,6 +94,7 @@ jobs:
           brew install xcodegen
           xcodegen generate
           xcodebuild -version
+          echo "iOS SDK $(xcrun --sdk iphoneos --show-sdk-version)"
 
       - name: Check the App Store Connect API key and the devices
         if: steps.secrets.outputs.signed == 'true'

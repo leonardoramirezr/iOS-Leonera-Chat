@@ -47,9 +47,9 @@ opción y usa su esfuerzo predeterminado: al salir uno nuevo, hay que agregarlo.
 
 ## Distribución: Ad Hoc en GitHub Pages
 
-Cada push (a cualquier rama salvo `gh-pages`) ejecuta `.github/workflows/build.yml` en `macos-15`:
-compila, firma Ad Hoc y publica el IPA en GitHub Pages, desde donde se instala abriendo la página en
-Safari en el iPhone.
+Cada push (a cualquier rama salvo `gh-pages`) ejecuta `.github/workflows/build.yml` en `macos-26-intel`,
+con Xcode 26.6 (fijado ahí mismo, en `DEVELOPER_DIR`): compila, firma Ad Hoc y publica el IPA en GitHub
+Pages, desde donde se instala abriendo la página en Safari en el iPhone.
 
 ### Secrets necesarios
 
