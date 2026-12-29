@@ -7,7 +7,7 @@ import Observation
 final class SettingsStore {
     private var storedAPIKey = Keychain.read(Keys.openAI)
     private var storedGroqKey = Keychain.read(Keys.groq)
-    private var storedTextModel = UserDefaults.standard.string(forKey: Keys.textModel) ?? "gpt-5"
+    private var storedTextModel = UserDefaults.standard.string(forKey: Keys.textModel) ?? "gpt-6.2-sol"
     private var storedImageModel = UserDefaults.standard.string(forKey: Keys.imageModel) ?? "gpt-image-2.5-sunburst"
     /// By model, for those the user changed from their default.
     private var storedEfforts = UserDefaults.standard.dictionary(forKey: Keys.efforts) as? [String: String] ?? [:]
@@ -144,7 +144,7 @@ final class SettingsStore {
 enum ModelCatalog {
     /// Models documented as supporting the image generation tool, shown until the key's own list loads.
     private static let suggestedText = [
-        "gpt-5.5", "gpt-5.4-mini", "gpt-5.4-nano", "gpt-5.2", "gpt-5", "gpt-5-nano", "o3",
+        "gpt-6.2-sol", "gpt-5.5", "gpt-5.4-mini", "gpt-5.4-nano", "gpt-5.2", "gpt-5-nano", "o3",
         "gpt-4.1", "gpt-4.1-mini", "gpt-4.1-nano", "gpt-4o", "gpt-4o-mini",
     ]
 
