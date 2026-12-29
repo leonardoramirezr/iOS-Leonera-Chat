@@ -128,6 +128,17 @@
 /* Settings */
 "Models" = "Modelos";
 "Speech to text" = "Voz a texto";
+"Text effort" = "Esfuerzo de texto";
+"Image effort" = "Esfuerzo de imagen";
+"Default" = "Predeterminado";
+"No reasoning" = "Sin razonamiento";
+"Low" = "Bajo";
+"Medium" = "Medio";
+"High" = "Alto";
+"Very high" = "Muy alto";
+"Maximum" = "Máximo";
+"Stream replies" = "Respuestas en streaming";
+"Replies appear as they are written, instead of once they are finished. OpenAI may only stream some models to verified organizations: otherwise, their replies appear once finished." = "Las respuestas aparecen a medida que se escriben, en vez de al terminar. Es posible que OpenAI solo transmita algunos modelos a organizaciones verificadas: si no, sus respuestas aparecen al terminar.";
 "Custom…" = "Otro…";
 "Model ID" = "ID del modelo";
 "The ID of any OpenAI model, as in the API." = "El ID de cualquier modelo de OpenAI, tal como aparece en la API.";

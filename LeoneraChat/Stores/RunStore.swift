@@ -89,13 +89,10 @@ final class RunStore: ReplyHost {
 
         let run = self.run(app.id)
         let apiKey = settings.apiKey
-        let model = settings.textModel
-        let imageModel = settings.imageModel
+        let options = settings.responseOptions
         start(app.id) {
-            let request = await MiniAppRequest.make(app: app, run: run, model: model, imageModel: imageModel)
-            let body = try OpenAIClient.body(for: request)
-            await self.keepRequest(body, reply: reply.id, app: app.id)
-            try await ReplyRunner.send(body, apiKey: apiKey, host: self, reply: reply.id)
+            let request = await MiniAppRequest.make(app: app, run: run, options: options)
+            try await ReplyRunner.send(request, apiKey: apiKey, host: self, reply: reply.id)
         } failing: { error in
             ReplyRunner.fail(self, reply: reply.id, error: error)
         }
@@ -146,20 +143,12 @@ final class RunStore: ReplyHost {
         Storage.delete(Self.file(app))
     }
 
-    /// When the app comes back to the foreground: a response whose polling died is picked up again.
+    /// When the app comes back to the foreground: a response nobody is following is picked up again.
     func resumeIfNeeded() {
         for (app, run) in runs where tasks[app] == nil {
             guard let result = run.result, result.isPending, result.responseId != nil else { continue }
             follow(app, reply: result.id)
         }
-    }
-
-    /// Keeps the request exactly as it is sent, so the run can show it.
-    private func keepRequest(_ body: Data, reply id: UUID, app: UUID) async {
-        let file = await Task.detached { try? BlobStore.save(body, mimeType: "application/json") }.value
-        guard let file else { return }
-        update(reply: id) { $0.rawRequest = file }
-        save(app)
     }
 
     private func follow(_ app: UUID, reply id: UUID) {
@@ -226,5 +215,5 @@ final class RunStore: ReplyHost {
     }
 
     /// Each run keeps the JSON it was sent and answered with, to show it.
-    var keepsRawResponse: Bool { true }
+    var keepsRaw: Bool { true }
 }

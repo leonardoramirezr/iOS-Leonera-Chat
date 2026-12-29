@@ -80,7 +80,7 @@ struct Run: Codable, Hashable {
 /// The mini app's prompt, with the answers in it, is what the model is told to do; the files follow in
 /// the user's message, each after the title of the field it was picked in.
 enum MiniAppRequest {
-    static func make(app: MiniApp, run: Run, model: String, imageModel: String) async -> ResponseRequest {
+    static func make(app: MiniApp, run: Run, options: ResponseOptions) async -> ResponseRequest {
         let answers = Dictionary(uniqueKeysWithValues: app.questions.map { ($0, run.answers[$0] ?? "") })
         var content: [InputContent] = []
 
@@ -102,8 +102,7 @@ enum MiniAppRequest {
         if content.isEmpty { content.append(.text("Go ahead.")) }
 
         return ResponseRequest(
-            model: model,
-            tools: [.init(model: imageModel)],
+            options,
             input: [
                 .system("\(systemPrompt())\n\n\(MiniAppPrompt.fill(app.prompt, answers: answers))"),
                 .user(content),

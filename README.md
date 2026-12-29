@@ -5,8 +5,10 @@ App de iOS, hecha en SwiftUI y sin dependencias externas, con las funciones de
 
 ## Funciones
 
-- **Chat con OpenAI** a través de la Responses API en modo `background`: la respuesta se consulta cada
-  2 s y, si cierras la app a mitad, se retoma al volver a abrirla. Se puede detener y reintentar.
+- **Chat con OpenAI** a través de la Responses API en modo `background`: la respuesta aparece a medida que
+  se escribe (streaming) y, si se corta la conexión o cierras la app a mitad, se retoma donde iba. El
+  streaming se puede desactivar en Ajustes: entonces se consulta cada 2 s y aparece al terminar. Se puede
+  detener y reintentar.
 - **Crear y editar imágenes** con la herramienta `image_generation`. Adjunta fotos desde la fototeca,
   la cámara o el portapapeles; las imágenes generadas se reenvían en los turnos siguientes para seguir
   editándolas. Se ven a pantalla completa (con zoom), se guardan en Fotos y se comparten.
@@ -16,8 +18,8 @@ App de iOS, hecha en SwiftUI y sin dependencias externas, con las funciones de
 - **Mini apps**: prompts que preguntan antes de enviarse. Escribe `[[[pregunta]]]` donde quieras que se
   te pregunte algo y agrega campos de imágenes o archivos (PDF, texto…). Cada una guarda su último
   resultado, que sigue generándose aunque cambies de pantalla.
-- **Ajustes**: modelo de texto y de imagen (los que tu key puede usar, o cualquier ID), y las API keys de
-  OpenAI y Groq, guardadas en el Llavero del dispositivo y enviadas solo a `api.openai.com` y
+- **Ajustes**: modelo de texto y de imagen (los que tu key puede usar, o cualquier ID), el esfuerzo de cada
+  uno, streaming, y las API keys de OpenAI y Groq, guardadas en el Llavero del dispositivo y enviadas solo a `api.openai.com` y
   `api.groq.com`.
 - En español e inglés, según el idioma del iPhone.
 
@@ -38,6 +40,10 @@ open LeoneraChat.xcodeproj
 Requiere Xcode 16 o posterior; la app funciona desde iOS 17. El bundle ID
 (`com.leonardoramirezr.leonerachat`) es el build setting `APP_BUNDLE_ID`; si se agregan extensiones,
 usan `$(APP_BUNDLE_ID).<sufijo>`.
+
+La API no dice qué esfuerzos admite cada modelo y rechaza los demás, así que están en
+`ModelCatalog.efforts(for:)`, según la documentación de cada uno. Un modelo que no esté ahí no muestra la
+opción y usa su esfuerzo predeterminado: al salir uno nuevo, hay que agregarlo.
 
 ## Distribución: Ad Hoc en GitHub Pages
 

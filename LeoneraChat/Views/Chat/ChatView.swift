@@ -44,8 +44,16 @@ struct ChatView: View {
                 }
             }
             .onChange(of: chat.messages.count) { scrollToBottom(proxy) }
-            .onChange(of: chat.messages.last?.status) { scrollToBottom(proxy) }
-            .onChange(of: chat.messages.last?.phase) { scrollToBottom(proxy) }
+            .onChange(of: chat.messages.last?.status) { _, status in
+                // A reply that ends was already on screen, and its reader may have scrolled up.
+                if status != .done { scrollToBottom(proxy) }
+            }
+            .onChange(of: chat.messages.last?.phase) { _, phase in
+                if phase != nil { scrollToBottom(proxy) }
+            }
+            // From here on, the scroll view stays at the bottom by itself while the text grows.
+            .onChange(of: chat.messages.last?.text.isEmpty) { scrollToBottom(proxy) }
+            .onChange(of: chat.messages.last?.images.isEmpty) { scrollToBottom(proxy) }
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -110,12 +118,14 @@ private struct ModelMenu: View {
                 Text("Text model")
                 Text(verbatim: settings.textModel)
             }
+            effort("Text effort", of: settings.textModel)
             Menu {
                 choices(settings.imageModelOptions, selected: settings.imageModel) { settings.imageModel = $0 }
             } label: {
                 Text("Image model")
                 Text(verbatim: settings.imageModel)
             }
+            effort("Image effort", of: settings.imageModel)
             Divider()
             Button("Settings", systemImage: "gearshape", action: openSettings)
         } label: {
@@ -135,6 +145,20 @@ private struct ModelMenu: View {
             .foregroundStyle(.primary)
         }
         .task { await settings.refreshModels() }
+    }
+
+    @ViewBuilder
+    private func effort(_ title: LocalizedStringKey, of model: String) -> some View {
+        if !ModelCatalog.efforts(for: model).isEmpty {
+            Menu {
+                EffortPicker(title: title, model: model)
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+            } label: {
+                Text(title)
+                Text(verbatim: Effort.title(of: settings.effort(for: model)))
+            }
+        }
     }
 
     @ViewBuilder

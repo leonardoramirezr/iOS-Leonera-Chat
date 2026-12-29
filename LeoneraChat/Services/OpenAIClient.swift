@@ -55,18 +55,50 @@ enum InputItem: Encodable {
     }
 }
 
+/// How much a model thinks before answering. Which ones each model takes is up to `ModelCatalog`.
+enum Effort: String, Encodable, CaseIterable {
+    /// Not `none`, which an optional effort would take for its own.
+    case off = "none"
+    case low, medium, high, xhigh, max
+}
+
+/// What the user chose in Settings for the next response. An effort left out is the model's default.
+struct ResponseOptions {
+    var model: String
+    var effort: Effort?
+    var imageModel: String
+    var imageEffort: Effort?
+    var stream: Bool
+}
+
 struct ResponseRequest: Encodable {
     struct Tool: Encodable {
         var type = "image_generation"
         var model: String
+        /// The image model's effort. Those without one reject it.
+        var complexity: Effort?
     }
 
-    var stream = false
-    /// Runs the response asynchronously so it can be polled, and picked up again after the app was closed.
+    struct Reasoning: Encodable {
+        var effort: Effort
+    }
+
+    /// Whether the response is sent as it is written, or asked for until it is finished.
+    var stream: Bool
+    /// Runs the response asynchronously so it can be followed, and picked up again after the app was closed.
     var background = true
     var model: String
+    var reasoning: Reasoning?
     var tools: [Tool]
     var input: [InputItem]
+
+    init(_ options: ResponseOptions, input: [InputItem]) {
+        stream = options.stream
+        model = options.model
+        reasoning = options.effort.map(Reasoning.init(effort:))
+        tools = [Tool(model: options.imageModel, complexity: options.imageEffort)]
+        self.input = input
+    }
 }
 
 struct OpenAIResponse: Decodable {
@@ -197,6 +229,16 @@ struct OpenAIClient {
         return FetchedResponse(response: response, raw: raw)
     }
 
+    /// Creates a response whose body asks for a stream, and reads it as it is written.
+    func streamResponse(_ body: Data) -> AsyncThrowingStream<StreamEvent, Error> {
+        events(request("responses", method: "POST", body: body))
+    }
+
+    /// Goes on reading a response created as a stream, after the last event that was read.
+    func resumeStream(_ id: String, after position: Int) -> AsyncThrowingStream<StreamEvent, Error> {
+        events(request("responses/\(Self.escape(id))?stream=true&starting_after=\(position)"))
+    }
+
     func cancelResponse(_ id: String) async throws {
         let _: (OpenAIResponse, Data) = try await call("responses/\(Self.escape(id))/cancel", method: "POST")
     }
@@ -210,20 +252,41 @@ struct OpenAIClient {
     ) async throws -> (T, Data) {
         try Task.checkCancellation()
 
-        var request = URLRequest(url: URL(string: "\(Self.baseURL.absoluteString)/\(path)")!)
-        request.httpMethod = method
+        var request = self.request(path, method: method, body: body)
         request.timeoutInterval = timeout
-        request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
-        if let body {
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            request.httpBody = body
-        }
-
         let data = try await HTTP.send(request, to: .openAI)
         do {
             return (try JSONDecoder().decode(T.self, from: data), data)
         } catch {
             throw APIError(service: .openAI, message: "Invalid response", status: 0, code: nil)
+        }
+    }
+
+    private func request(_ path: String, method: String = "GET", body: Data? = nil) -> URLRequest {
+        var request = URLRequest(url: URL(string: "\(Self.baseURL.absoluteString)/\(path)")!)
+        request.httpMethod = method
+        request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        if let body {
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = body
+        }
+        return request
+    }
+
+    /// Reads and decodes the events off the main actor: the last one holds the whole response, images included.
+    private func events(_ request: URLRequest) -> AsyncThrowingStream<StreamEvent, Error> {
+        AsyncThrowingStream { continuation in
+            let reading = Task.detached(priority: .userInitiated) {
+                do {
+                    try await HTTP.lines(request, from: .openAI) { line in
+                        if let event = StreamEvent(line: line) { continuation.yield(event) }
+                    }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in reading.cancel() }
         }
     }
 

@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// What the app is told to do: the API keys, kept in the Keychain, and the models.
+/// What the app is told to do: the API keys, kept in the Keychain, the models, and how they answer.
 @MainActor
 @Observable
 final class SettingsStore {
@@ -9,6 +9,9 @@ final class SettingsStore {
     private var storedGroqKey = Keychain.read(Keys.groq)
     private var storedTextModel = UserDefaults.standard.string(forKey: Keys.textModel) ?? "gpt-5"
     private var storedImageModel = UserDefaults.standard.string(forKey: Keys.imageModel) ?? "gpt-image-2.5-sunburst"
+    /// By model, for those the user changed from their default.
+    private var storedEfforts = UserDefaults.standard.dictionary(forKey: Keys.efforts) as? [String: String] ?? [:]
+    private var storedStreaming = UserDefaults.standard.object(forKey: Keys.streaming) as? Bool ?? true
     /// A copy of what `/v1/models` answers, asked for again whenever the key changes.
     private var storedModels = UserDefaults.standard.stringArray(forKey: Keys.models) ?? []
 
@@ -19,6 +22,8 @@ final class SettingsStore {
         static let groq = "groq-api-key"
         static let textModel = "text-model"
         static let imageModel = "image-model"
+        static let efforts = "efforts"
+        static let streaming = "streaming"
         static let models = "models"
     }
 
@@ -53,6 +58,38 @@ final class SettingsStore {
             storedImageModel = newValue
             UserDefaults.standard.set(newValue, forKey: Keys.imageModel)
         }
+    }
+
+    /// Whether replies are shown as they are written, or once they are finished.
+    var streaming: Bool {
+        get { storedStreaming }
+        set {
+            storedStreaming = newValue
+            UserDefaults.standard.set(newValue, forKey: Keys.streaming)
+        }
+    }
+
+    /// The effort chosen for a model, if it takes it. Nil for the model's default.
+    func effort(for model: String) -> Effort? {
+        guard let effort = storedEfforts[model].flatMap(Effort.init(rawValue:)),
+              ModelCatalog.efforts(for: model).contains(effort)
+        else { return nil }
+        return effort
+    }
+
+    func setEffort(_ effort: Effort?, for model: String) {
+        storedEfforts[model] = effort?.rawValue
+        UserDefaults.standard.set(storedEfforts, forKey: Keys.efforts)
+    }
+
+    var responseOptions: ResponseOptions {
+        ResponseOptions(
+            model: textModel,
+            effort: effort(for: textModel),
+            imageModel: imageModel,
+            imageEffort: effort(for: imageModel),
+            stream: streaming
+        )
     }
 
     var availableModels: [String] {
@@ -130,6 +167,29 @@ enum ModelCatalog {
     static func imageOptions(_ ids: [String], current: String) -> [String] {
         let models = ids.filter { matches($0, #"^(chatgpt-)?gpt-image"#) && !matches($0, snapshot) }
         return withCurrent(models.isEmpty ? suggestedImage : models, current)
+    }
+
+    /// The efforts a model takes, as documented on its page: the API doesn't tell, and rejects any other.
+    /// Empty for models without one, and for those not known here.
+    static func efforts(for model: String) -> [Effort] {
+        switch model.replacingOccurrences(of: snapshot, with: "", options: .regularExpression) {
+        case "gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-sol", "gpt-6-astra":
+            [.low, .medium, .high, .xhigh, .max]
+        case "gpt-6.1-terra", "gpt-6-sol", "gpt-6-luna",
+             "gpt-5.6", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna":
+            [.off, .low, .medium, .high, .xhigh, .max]
+        case "gpt-5.5", "gpt-5.4", "gpt-5.4-mini", "gpt-5.4-nano", "gpt-5.2":
+            [.off, .low, .medium, .high, .xhigh]
+        case "gpt-5.5-pro", "gpt-5.4-pro", "gpt-5.2-pro":
+            [.medium, .high, .xhigh]
+        case "gpt-5.1":
+            [.off, .low, .medium, .high]
+        // The image generation tool calls it `complexity`. Earlier image models have none.
+        case "gpt-image-2.6-sunburst", "gpt-image-2.6-flare":
+            [.low, .medium, .high]
+        default:
+            []
+        }
     }
 
     private static func matches(_ id: String, _ pattern: String) -> Bool {
