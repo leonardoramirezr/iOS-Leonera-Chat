@@ -1,0 +1,19 @@
+{
+  "tag": "build-9-59e8f62",
+  "channel": "prerelease",
+  "title": "Leonera Chat",
+  "version": "0.2.0",
+  "build": "9",
+  "branch": "claude/fervent-carson-ge300r",
+  "sha": "59e8f629e7f584b68e12e1c3dd36dcda3e25d1d8",
+  "date": "2026-12-29T23:49:42Z",
+  "devices": 2,
+  "bundle_id": "com.leonardoramirezr.leonerachat",
+  "ipa": "LeoneraChat.ipa",
+  "ipa_url": "https://leonardoramirezr.github.io/iOS-Leonera-Chat/build-9-59e8f62/LeoneraChat.ipa",
+  "manifest_url": "https://leonardoramirezr.github.io/iOS-Leonera-Chat/build-9-59e8f62/manifest.plist",
+  "install_url": "itms-services://?action=download-manifest&url=https%3A%2F%2Fleonardoramirezr.github.io%2FiOS-Leonera-Chat%2Fbuild-9-59e8f62%2Fmanifest.plist",
+  "page_url": "https://leonardoramirezr.github.io/iOS-Leonera-Chat/build-9-59e8f62/",
+  "run_url": "https://github.com/leonardoramirezr/iOS-Leonera-Chat/actions/runs/52638476556",
+  "repository_url": "https://github.com/leonardoramirezr/iOS-Leonera-Chat"
+}
