@@ -15,10 +15,18 @@ struct SettingsView: View {
         Form {
             Section("Models") {
                 ModelPicker(title: "Text model", selection: $settings.textModel, options: settings.textModelOptions)
+                EffortPicker(title: "Text effort", model: settings.textModel)
                 ModelPicker(title: "Image model", selection: $settings.imageModel, options: settings.imageModelOptions)
+                EffortPicker(title: "Image effort", model: settings.imageModel)
                 LabeledContent("Speech to text") {
                     Text(verbatim: GroqClient.transcriptionModel)
                 }
+            }
+
+            Section {
+                Toggle("Stream replies", isOn: $settings.streaming)
+            } footer: {
+                Text("Replies appear as they are written, instead of once they are finished. OpenAI may only stream some models to verified organizations: otherwise, their replies appear once finished.")
             }
 
             Section("OpenAI API key") {

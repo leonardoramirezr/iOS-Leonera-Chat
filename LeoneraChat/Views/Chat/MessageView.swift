@@ -22,7 +22,7 @@ struct MessageView: View {
             if message.status == .pending {
                 if message.phase == .image {
                     ImagePlaceholder(startedAt: message.startedAt)
-                } else {
+                } else if message.text.isEmpty {
                     WorkingLabel(title: "Thinking", startedAt: message.startedAt)
                 }
             }

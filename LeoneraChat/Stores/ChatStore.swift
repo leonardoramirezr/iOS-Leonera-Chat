@@ -83,7 +83,7 @@ final class ChatStore: ReplyHost {
         BlobStore.delete(files)
     }
 
-    /// When the app comes back to the foreground: a response whose polling died is picked up again.
+    /// When the app comes back to the foreground: a response nobody is following is picked up again.
     func resumeIfNeeded() {
         guard let pending, pending.responseId != nil, task == nil else { return }
         follow(pending.id)
@@ -96,11 +96,10 @@ final class ChatStore: ReplyHost {
         save()
 
         let apiKey = settings.apiKey
-        let model = settings.textModel
-        let imageModel = settings.imageModel
+        let options = settings.responseOptions
         start {
-            let request = await ChatRequest.make(history: history, model: model, imageModel: imageModel)
-            try await ReplyRunner.send(try OpenAIClient.body(for: request), apiKey: apiKey, host: self, reply: reply.id)
+            let request = await ChatRequest.make(history: history, options: options)
+            try await ReplyRunner.send(request, apiKey: apiKey, host: self, reply: reply.id)
         } failing: { error in
             ReplyRunner.fail(self, reply: reply.id, error: error)
         }
@@ -147,5 +146,5 @@ final class ChatStore: ReplyHost {
     }
 
     /// The chat sends the whole conversation on every turn: its raw JSON is not kept.
-    var keepsRawResponse: Bool { false }
+    var keepsRaw: Bool { false }
 }
